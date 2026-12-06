@@ -16,7 +16,9 @@ jobs:
   check:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - run: rustup component add rustfmt clippy
       - run: cargo fmt --check
       - run: cargo clippy --release --locked -- -D warnings
@@ -28,11 +30,13 @@ jobs:
       matrix:
         arch: [x86_64, i686, aarch64]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
       - run: rustup target add ${{ matrix.arch }}-pc-windows-msvc
       - run: cargo build --release --locked --target ${{ matrix.arch }}-pc-windows-msvc
       - run: Copy-Item target/${{ matrix.arch }}-pc-windows-msvc/release/capslang.exe capslang-${{ matrix.arch }}.exe
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: capslang-${{ matrix.arch }}
           path: capslang-${{ matrix.arch }}.exe
@@ -44,7 +48,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
