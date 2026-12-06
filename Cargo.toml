@@ -1,0 +1,26 @@
+[package]
+name = "capslang"
+version = "0.1.0"
+edition = "2024"
+description = "CapsLock switches the keyboard layout, Shift+CapsLock toggles CapsLock (Windows)"
+repository = "https://github.com/TheMelbine/capslang-rs"
+readme = "README.md"
+keywords = ["windows", "keyboard", "capslock", "layout"]
+categories = ["os::windows-apis"]
+
+[dependencies.windows]
+version = "0.58"
+features = [
+    "Win32_Foundation",
+    "Win32_Security",
+    "Win32_System_Threading",
+    "Win32_UI_Input_KeyboardAndMouse",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[profile.release]
+opt-level = "z"
+lto = true
+strip = true
+panic = "abort"
+codegen-units = 1

@@ -1,0 +1,55 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup component add rustfmt clippy
+      - run: cargo fmt --check
+      - run: cargo clippy --release --locked -- -D warnings
+
+  build:
+    needs: check
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        arch: [x86_64, i686, aarch64]
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add ${{ matrix.arch }}-pc-windows-msvc
+      - run: cargo build --release --locked --target ${{ matrix.arch }}-pc-windows-msvc
+      - run: Copy-Item target/${{ matrix.arch }}-pc-windows-msvc/release/capslang.exe capslang-${{ matrix.arch }}.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: capslang-${{ matrix.arch }}
+          path: capslang-${{ matrix.arch }}.exe
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - run: sha256sum capslang-*.exe > SHA256SUMS.txt
+        working-directory: dist
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
